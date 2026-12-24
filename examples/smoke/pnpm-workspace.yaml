@@ -6,6 +6,10 @@ allowBuilds:
   better-sqlite3: true
 overrides:
   # Security patches, see plans/009-agent-first-audit.md (SEC01).
+  # Fix undici advisories (GHSA-xjj6-f33q-929c, GHSA-4w7w-5xrc-9h26, GHSA-2m5v-pch6-74hx, GHSA-qrxm-fqhp-jwvm).
+  "undici@>=7.0.0 <7.30.1": "^7.30.1"
+  # Fix ws DoS (GHSA-37g9-w4hg-h9qr).
+  "ws@>=8.0.0 <8.23.0": "^8.23.0"
   js-yaml: 4.3.2
   nanoid: ">=3.3.17"
   sharp: 0.35.5
