@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { resolve, join } from "node:path";
-import { load } from "cheerio";
+import { JSDOM } from "jsdom";
 import sharp from "sharp";
 import { describe, expect, test } from "vitest";
 import { pages } from "../src/lib/pages";
@@ -10,13 +10,28 @@ function htmlAt(directory: string, path: string): string {
   return readFileSync(resolve(directory, `.${path}index.html`), "utf8");
 }
 
+function documentFrom(html: string): Document {
+  return new JSDOM(html).window.document;
+}
+
+function selectOne(document: Document, selector: string, message?: string): Element {
+  const elements = document.querySelectorAll(selector);
+  expect(elements, message).toHaveLength(1);
+  const [element] = elements;
+  if (!element) throw new Error(`Expected one element for ${message ?? selector}`);
+  return element;
+}
+
 function verifyPage(html: string, page: (typeof pages)[keyof typeof pages], preview: boolean) {
-  const $ = load(html);
+  const document = documentFrom(html);
   const canonical = new URL(page.path, publicOrigin).href;
-  expect($("title")).toHaveLength(1);
-  expect($("title").text()).toBe(page.title);
-  expect($("h1").text()).toBe(page.title);
-  expect($("main > p").first().text()).toBe(page.description);
+  const title = selectOne(document, "title");
+  expect(title.textContent).toBe(page.title);
+  expect(
+    Array.from(document.querySelectorAll("h1"), (element) => element.textContent ?? "").join(""),
+  ).toBe(page.title);
+  const description = document.querySelector("main > p");
+  expect(description?.textContent ?? "").toBe(page.description);
   const metadata: Record<string, string> = {
     'meta[name="description"]': page.description,
     'meta[name="robots"]': preview ? "noindex, nofollow" : "index, follow",
@@ -30,22 +45,21 @@ function verifyPage(html: string, page: (typeof pages)[keyof typeof pages], prev
     'meta[property="og:image:alt"]': "An original geometric landscape in blue and green",
   };
   for (const [selector, value] of Object.entries(metadata)) {
-    expect($(selector), selector).toHaveLength(1);
-    expect($(selector).attr("content"), selector).toBe(value);
+    const element = selectOne(document, selector, selector);
+    expect(element.getAttribute("content"), selector).toBe(value);
   }
-  expect($('link[rel="canonical"]')).toHaveLength(1);
-  expect($('link[rel="canonical"]').attr("href")).toBe(canonical);
-  expect($('meta[property="og:image"]')).toHaveLength(1);
-  const image = new URL($('meta[property="og:image"]').attr("content")!);
+  const canonicalLink = selectOne(document, 'link[rel="canonical"]');
+  expect(canonicalLink.getAttribute("href")).toBe(canonical);
+  const imageMeta = selectOne(document, 'meta[property="og:image"]');
+  const image = new URL(imageMeta.getAttribute("content")!);
   expect(image.origin).toBe(publicOrigin);
   expect(image.pathname).toMatch(/\.png$/);
 
   // Only non-executable JSON-LD is permitted: no hydration, handlers or module preloads.
-  expect($("script")).toHaveLength(1);
-  const script = $('script[type="application/ld+json"]');
-  expect(script).toHaveLength(1);
-  expect(script.attr("src")).toBeUndefined();
-  const raw = script.html()!;
+  expect(document.querySelectorAll("script")).toHaveLength(1);
+  const script = selectOne(document, 'script[type="application/ld+json"]');
+  expect(script.getAttribute("src")).toBeNull();
+  const raw = script.innerHTML;
   expect(raw).not.toMatch(/[<>&\u2028\u2029]/);
   expect(JSON.parse(raw)).toEqual({
     "@context": "https://schema.org",
@@ -55,30 +69,30 @@ function verifyPage(html: string, page: (typeof pages)[keyof typeof pages], prev
     name: page.title,
     description: page.description,
   });
-  expect($("astro-island, link[rel=modulepreload], link[as=script]")).toHaveLength(0);
-  $("*").each((_, element) => {
-    if (element.type !== "tag") return;
-    for (const [name, value] of Object.entries(element.attribs)) {
-      expect(name).not.toMatch(/^on/i);
-      expect(value).not.toMatch(/^javascript:/i);
+  expect(
+    document.querySelectorAll("astro-island, link[rel=modulepreload], link[as=script]"),
+  ).toHaveLength(0);
+  for (const element of document.querySelectorAll("*")) {
+    for (const attribute of Array.from(element.attributes)) {
+      expect(attribute.name).not.toMatch(/^on/i);
+      expect(attribute.value).not.toMatch(/^javascript:/i);
     }
-  });
+  }
 
-  const img = $("main img");
-  expect(img).toHaveLength(1);
-  expect(img.attr("width")).toBe("1200");
-  expect(img.attr("height")).toBe("630");
-  expect(img.attr("alt")).toBeTruthy();
-  expect(img.attr("sizes")).toBe("(min-width: 50rem) 48rem, calc(100vw - 2rem)");
+  const img = selectOne(document, "main img");
+  expect(img.getAttribute("width")).toBe("1200");
+  expect(img.getAttribute("height")).toBe("630");
+  expect(img.getAttribute("alt")).toBeTruthy();
+  expect(img.getAttribute("sizes")).toBe("(min-width: 50rem) 48rem, calc(100vw - 2rem)");
   const variants = img
-    .attr("srcset")!
+    .getAttribute("srcset")!
     .split(",")
     .map((part) => part.trim().split(/\s+/));
   expect(variants.map(([, width]) => width)).toEqual(["360w", "720w", "1200w"]);
-  expect(img.attr("loading")).toBe(page.path === "/" ? "eager" : "lazy");
-  if (page.path === "/") expect(img.attr("fetchpriority")).toBe("high");
-  else expect(img.attr("fetchpriority")).not.toBe("high");
-  return { image, variants, source: img.attr("src")! };
+  expect(img.getAttribute("loading")).toBe(page.path === "/" ? "eager" : "lazy");
+  if (page.path === "/") expect(img.getAttribute("fetchpriority")).toBe("high");
+  else expect(img.getAttribute("fetchpriority")).not.toBe("high");
+  return { image, variants, source: img.getAttribute("src")! };
 }
 
 function filesAt(directory: string): string[] {
