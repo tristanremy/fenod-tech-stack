@@ -8,7 +8,7 @@ This page is **law**. If another page is longer, newer-looking, or more detailed
 
 One-liner:
 
-> Node 24 + pnpm. TanStack Start + Workers. Drizzle/D1 + Better Auth. Tailwind v4 + shadcn. Wrangler. Oxlint + Oxfmt. Infisical + Worker secrets. Hono/ORPC only when an API boundary needs it. Smallest gate. No secrets in git, no prod authority for agents, no stack thrash.
+> Node 24 + pnpm. TanStack Start + Workers. Drizzle/D1 + Better Auth. Tailwind v4 + shadcn. Wrangler. Oxlint + Oxfmt. Deadbolt (dev only) + Worker secrets. Hono/ORPC only when an API boundary needs it. Smallest gate. No secrets in git, no prod authority for agents, no stack thrash.
 
 ## Authority
 
@@ -45,7 +45,7 @@ One-liner:
 | AI in apps | **TanStack AI** + **Cloudflare AI Gateway** (provider keys in gateway, never in the browser); bounded tools, authorization, budgets, traces, and evals |
 | Cloudflare CLI | **Wrangler** project baseline. **cf** optional beta toolbox; project commands require an explicit, validated migration |
 | Deploy | **Workers**, never new Pages. Git-connect or CI **Wrangler** by default. **Alchemy 2** only after a written shared-lifecycle/stage/ownership need and pinned pilot, via protected CI. Agents push Git; they do not deploy. |
-| Secrets | **Infisical** → Cloudflare Worker secrets at runtime; validate config with Zod 4 (exact version in the lockfile) |
+| Secrets | **Deadbolt** `dev` vault for local files; Cloudflare Worker secrets at runtime; validate config with Zod 4 (exact version in the lockfile) |
 | Observability | Workers Observability on every Worker: logs, explicit `traces` with deliberate sampling, `redact_query_string`; **Sentry** only for product / paying apps |
 | Rate limits | Cloudflare-native binding or DO — **no Redis** |
 | Lint | **Oxlint** (`pnpm lint`). React apps: plugin `react` + `correctness` (Compiler rules). Tailwind design systems: **`@shadcn/lint`** through Oxlint (>=1.80), starting with `no-restyle` and layout allowed; component definitions own their variants. See the UI recipe. Type-aware lint is not CI default until TypeScript 7 is the repo baseline. |
@@ -155,8 +155,8 @@ No ports/adapters. No generic repository layer.
 
 ## Secrets and Cloudflare authority
 
-- **Infisical** is the default secrets manager. Sync it to Cloudflare Worker secrets; Bitwarden SM only with an explicit project override.
-- Validate runtime configuration with Zod. Commit names and placeholders only (`.env.example`, `infisical.json` without secret values).
+- **Deadbolt** (`dev` vault) keeps local secret files. Deployed secrets are Cloudflare Worker secrets and never go in that vault. No Infisical or Bitwarden Secrets Manager.
+- Validate runtime configuration with Zod. Commit names and placeholders only (`.env.example`).
 - Never commit `.env`, `.env.local`, or `.dev.vars` with real values. Scan staged changes and enable GitHub push protection when available.
 - Varlock is not a default. Use it only after a written trigger. Inventory vars and secrets before deployment; do not assume undeclared secrets are removed. The pinned [S5 pilot](s5-cloudflare-pilot.md) retained an extra secret until explicitly deleted.
 - Local Wrangler must not accidentally prefer an exported token:

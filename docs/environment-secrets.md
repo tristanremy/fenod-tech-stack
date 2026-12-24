@@ -7,12 +7,13 @@ verified: 2026-09
 ## Default path
 
 ```txt
-Infisical (source of truth)
-→ sync / CI injection
-→ Cloudflare Worker secrets at runtime
+Local:    Deadbolt `dev` vault → ignored .dev.vars / .env
+Deployed: Cloudflare Worker secrets (wrangler secret put)
+CI:       protected GitHub environment secrets
 ```
 
-- Use `infisical run --env=dev -- pnpm dev` locally.
+- Restore with `deadbolt get <repo>/.dev.vars --output .dev.vars`; save a change with `deadbolt set <repo>/.dev.vars file=.dev.vars`.
+- Development secrets only: every device in the vault can read and change everything, and deleted items stay recoverable.
 - `.dev.vars` is allowed only when ignored and never committed.
 - Use Worker secrets for sensitive runtime values. Keep non-secret configuration in `wrangler.jsonc` `vars`.
 - Do not fetch a vault on each request. Do not use Varlock by default.
@@ -23,17 +24,17 @@ Validate runtime configuration with **Zod 4** at the boundary. Keep the schema s
 
 ## Leak prevention
 
-Use one local/CI scanner: `infisical scan git-changes --staged`. Enable GitHub push protection when it is available. A detected secret must be rotated; deleting it from a later commit is not remediation.
+Use one local/CI scanner: `gitleaks git --staged`. Enable GitHub push protection when it is available. A detected secret must be rotated; deleting it from a later commit is not remediation.
 
 ## Tool choices
 
 | Need | Default | Not a default |
 | --- | --- | --- |
-| Secret source of truth | Infisical | Doppler, 1Password, Dotenvx |
+| Local secret files | Deadbolt `dev` vault | Infisical, Bitwarden Secrets Manager, Doppler, 1Password, Dotenvx |
 | Worker runtime secret | Cloudflare Worker secret | vault request per Worker request |
 | Typed validation | Zod | Varlock, T3 Env for small schemas |
 | Shared account secret | Evaluate Cloudflare Secrets Store | adopt before service support is confirmed |
-| Schema, log redaction, response leak checks | Varlock only with a written trigger | replace Infisical |
+| Schema, log redaction, response leak checks | Varlock only with a written trigger | replace Deadbolt or Worker secrets |
 
 ## Varlock trigger
 

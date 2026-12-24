@@ -54,7 +54,7 @@ The included workflow runs the secret scan on PRs, and the full check on PRs unt
 
 The starter is **fixture-only**: `.env.schema` accepts only test values, and `deploy` / `db:remote` fail on purpose. Going live is a project task, and the first production project is a pilot:
 
-- Replace the fixture config with the default secrets path: Infisical → Worker secrets, Zod validation ([environment and secrets](environment-secrets.md)). Keeping Varlock instead requires its written trigger and the [pilot findings](s5-cloudflare-pilot.md) (wrapper deploy, secret inventory).
+- Replace the fixture config with the default secrets path: Deadbolt `dev` vault for local files, Worker secrets when deployed, Zod validation ([environment and secrets](environment-secrets.md)). Keeping Varlock instead requires its written trigger and the [pilot findings](s5-cloudflare-pilot.md) (wrapper deploy, secret inventory).
 - Set `BETTER_AUTH_URL` to the real origin and generate a fresh `BETTER_AUTH_SECRET` as a Worker secret.
 - Choose who runs remote migrations (human terminal or the Workers Builds deploy command). Migrations must stay compatible with the previous Worker: `node scripts/migration-compat.test.mjs`.
 - Replace the fail-closed `deploy` / `db:remote` scripts, and the matching assertion in `scripts/check-portable.mjs`, only together with the steps above.

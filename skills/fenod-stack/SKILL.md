@@ -9,7 +9,7 @@ description: Fenod's opinionated stack for building web apps, sites, and APIs. U
 
 ## One-liner
 
-> Node 24 + pnpm. TanStack Start + Workers. Drizzle/D1 + Better Auth. Tailwind v4 + shadcn. Wrangler. Oxlint + Oxfmt. Infisical + Worker secrets. Hono/ORPC only when an API boundary needs it. Smallest gate. No secrets in git, no prod authority, no stack thrash.
+> Node 24 + pnpm. TanStack Start + Workers. Drizzle/D1 + Better Auth. Tailwind v4 + shadcn. Wrangler. Oxlint + Oxfmt. Deadbolt (dev only) + Worker secrets. Hono/ORPC only when an API boundary needs it. Smallest gate. No secrets in git, no prod authority, no stack thrash.
 
 ## Decision matrix
 
@@ -50,7 +50,7 @@ pnpm dlx @tanstack/cli@latest create my-app \
 - **Drizzle 0.4x** until v1 stable + migration plan.
 - **Oxlint + Oxfmt**. React plugin + `correctness`. No ESLint/Prettier/Biome/Ultracite. No hand-wired `oxc-transform-react`.
 - **TypeScript 7 `tsc`** for typecheck; keep TypeScript 6 compatibility only where a tool needs its compiler API. Respect the smoke reference's pending migration instead of claiming it already matches.
-- Validate env with **Zod**. Secrets via **Infisical**. Never commit real `.env` / `.dev.vars`.
+- Validate env with **Zod**. Local secret files in the **Deadbolt** `dev` vault, deployed ones as Worker secrets. Never commit real `.env` / `.dev.vars`.
 - UI: **Tailwind v4 + shadcn/ui**. When requested, install the exact official component/block with `pnpm dlx shadcn@latest add <item>` before customizing it. Never recreate a shadcn lookalike.
 - AI: **TanStack AI + AI Gateway**. Bounded/authorized tools, budgets, traces, and evals. Uploads: R2 (+ D1 metadata).
 - Deploy: **Workers**. Wrangler / Git-connect baseline; optional `cf` beta toolbox, project commands only after migration. Alchemy 2 via protected CI only after its adoption gate. Read `docs/cloudflare-tooling.md` for either tooling change.

@@ -18,7 +18,7 @@ pnpm dlx @tanstack/cli@latest create my-app \
   --yes --non-interactive --no-git --no-toolchain
 ```
 
-Then align with law: **D1 not Postgres**, Oxlint + Oxfmt, Infisical, Wrangler observability.
+Then align with law: **D1 not Postgres**, Oxlint + Oxfmt, Deadbolt for dev secrets, Wrangler observability.
 
 Living reference in this repo: [`examples/smoke`](https://github.com/tristanremy/fenod-tech-stack/tree/main/examples/smoke) (`STACK.md` maps each law line).
 
@@ -37,11 +37,12 @@ Keep Wrangler for existing project scripts. Use optional `cf` beta for local com
 ## Configure environment and secrets
 
 ```bash
-infisical run --env=dev -- pnpm dev
-infisical scan git-changes --staged
+deadbolt get <repo>/.dev.vars --output .dev.vars
+pnpm dev
+gitleaks git --staged
 ```
 
-Use Infisical as the source of truth and sync sensitive runtime values to Cloudflare Worker secrets. Keep non-secret values in `wrangler.jsonc` `vars`; validate required runtime config with Zod 4. `.dev.vars` is local-only and ignored. Do not add Varlock unless the application meets its written trigger in [Environment and secrets](environment-secrets.md).
+Keep local secret files in the Deadbolt `dev` vault and set sensitive deployed values as Cloudflare Worker secrets. Keep non-secret values in `wrangler.jsonc` `vars`; validate required runtime config with Zod 4. `.dev.vars` is local-only and ignored. Do not add Varlock unless the application meets its written trigger in [Environment and secrets](environment-secrets.md).
 
 ## Add UI components and blocks
 
@@ -174,6 +175,6 @@ pnpm lint && pnpm typecheck && pnpm test && pnpm build
 env -u CLOUDFLARE_API_TOKEN wrangler deploy
 ```
 
-CI injects runtime secrets with Infisical (e.g. `infisical run --env=prod -- wrangler deploy`) behind a protected environment and retains its scoped API token. The `env -u` example above is for a human using local OAuth. Alchemy 2 only after the Stack Contract adoption gate; a `cf` migration does not change who deploys.
+CI reads its scoped API token from the secrets of a protected GitHub environment. The `env -u` example above is for a human using local OAuth. Alchemy 2 only after the Stack Contract adoption gate; a `cf` migration does not change who deploys.
 
 If the app uses Varlock's Cloudflare integration, replace `wrangler deploy` with the pinned `varlock-wrangler deploy`: the built Worker needs the serialized `__VARLOCK_ENV` blob that plain Wrangler does not upload. Inventory vars and secrets around that deploy, because an undeclared secret is not removed automatically. See [Deploy findings](s5-cloudflare-pilot.md).

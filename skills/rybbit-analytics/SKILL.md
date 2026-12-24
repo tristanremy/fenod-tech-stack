@@ -82,7 +82,7 @@ Use standalone Worker ([templates/rybbit-worker.ts](templates/rybbit-worker.ts) 
 
 1. `wrangler deploy`
 2. Dashboard → route `yourdomain.com/analytics/*`
-3. Script tag only in app HTML; secrets via Infisical per fenod-tech-stack
+3. Script tag only in app HTML; secrets per fenod-tech-stack
 
 ## Agent prompt (copy-paste)
 

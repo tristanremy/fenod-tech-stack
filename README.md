@@ -25,7 +25,7 @@ Opinionated defaults for building full-stack TypeScript products on Cloudflare W
 | Files / async work | R2 / Queues / Workflows |
 | AI | TanStack AI + Cloudflare AI Gateway |
 | Quality | Oxlint + @shadcn/lint + Oxfmt + TypeScript 7 + Vitest + Playwright when needed |
-| Secrets | Infisical + Worker secrets |
+| Secrets | Deadbolt (dev only) + Worker secrets |
 | Deploy | Git push → protected CI → Workers |
 | Cloudflare tooling | Wrangler baseline; optional `cf` beta; Alchemy 2 after a written need and pinned pilot |
 

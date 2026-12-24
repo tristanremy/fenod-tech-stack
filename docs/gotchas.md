@@ -36,9 +36,9 @@ Static Astro remains the default for developer-maintained content. For direct cl
 
 Never use the Global API Key. Prefer one resource-scoped token per job: Worker deploy, Pages deploy, D1 migration, R2 upload, DNS edit, read-only logs/analytics.
 
-## Secrets: Infisical
+## Secrets: Deadbolt for dev, Worker secrets for production
 
-Default is **Infisical** + Worker secrets at runtime. Bitwarden SM only with an explicit project override. Do not invent a third store or commit real `.env` files.
+Local secret files are kept in the **Deadbolt** `dev` vault; deployed values are Worker secrets. No Infisical or Bitwarden Secrets Manager. Never put production secrets in the `dev` vault or commit real `.env` files.
 
 ## D1 Is SQLite
 

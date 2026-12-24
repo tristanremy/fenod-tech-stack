@@ -8,7 +8,7 @@ const required = [
   'Wrangler',
   'Oxlint',
   'Oxfmt',
-  'Infisical',
+  'Deadbolt',
   'Stack Contract is law',
 ] as const;
 

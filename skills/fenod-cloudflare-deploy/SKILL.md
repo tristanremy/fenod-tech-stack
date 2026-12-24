@@ -20,7 +20,7 @@ description: Configure and operate Fenod projects on Cloudflare with Wrangler, e
 - Staging / `*.workers.dev` previews / internal admin: **Cloudflare Access**. Public marketing/docs: no. Access ≠ Better Auth.
 - EmDash admin: supported CMS Access adapter on `/_emdash/*`, with EmDash roles and operator bootstrap; its auth/schema are a bounded CMS exception. Read `docs/astro-emdash.md` before configuring a CMS site.
 - Rate limits: Workers rate limiting binding or DO. **No Redis.**
-- Never commit secrets. **Infisical** + Worker secrets at runtime (Bitwarden SM only with project override).
+- Never commit secrets. Worker secrets at runtime; **Deadbolt** `dev` vault for local files only.
 - Local Wrangler:
 
 ```bash
@@ -55,7 +55,7 @@ env -u CLOUDFLARE_API_TOKEN wrangler whoami
 
 ```bash
 pnpm lint && pnpm typecheck && pnpm test && pnpm build
-# secrets manager injects env, e.g. infisical run --env=staging -- wrangler deploy --env staging
+# CI: scoped token from protected GitHub environment secrets, then wrangler deploy --env staging
 # Human OAuth terminal only; protected CI retains its injected scoped token.
 env -u CLOUDFLARE_API_TOKEN wrangler deploy --env staging
 ```

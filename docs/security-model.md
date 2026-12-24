@@ -23,7 +23,7 @@ Agents may help build and operate systems, but they should not directly hold bro
 
 ## Secrets
 
-Secrets live in **Infisical** (default), Cloudflare Worker secrets, and CI secret storage as needed. Infisical is the source of truth; sync it to Workers instead of fetching it per request. Bitwarden SM only with an explicit project override. They do not live in prompts, docs, issues, PRs, checked-in `.env` files, or browser bundles.
+Development secrets live in the **Deadbolt** `dev` vault, deployed ones in Cloudflare Worker secrets, and CI ones in CI secret storage. Production secrets never go in the `dev` vault: every device in it can read and change everything. They do not live in prompts, docs, issues, PRs, checked-in `.env` files, or browser bundles.
 
 Allowed in Git:
 
@@ -31,7 +31,6 @@ Allowed in Git:
 - placeholder values
 - `.env.example`
 - non-secret config
-- `infisical.json` project references, if it contains no secret values
 
 Not allowed in Git:
 
@@ -161,7 +160,7 @@ Production-impacting actions need at least one hard gate:
 Before shipping a project:
 
 - [ ] `.env`, `.env.*`, `.dev.vars`, dumps, and backups are ignored
-- [ ] staged changes pass one secret scanner (`infisical scan git-changes --staged` by default)
+- [ ] staged changes pass one secret scanner (`gitleaks git --staged` by default)
 - [ ] GitHub push protection is enabled when available
 - [ ] CI pins GitHub Actions to full commit SHAs and uses read-only default permissions
 - [ ] CI runs dependency review and `pnpm audit --audit-level high`; moderate findings are tracked until fixed

@@ -37,7 +37,7 @@
 
 ## Core defaults
 
-Node 24, pnpm, TanStack Start on Cloudflare Workers, static Astro for developer-maintained marketing/content; Astro+EmDash candidate for client editing with a bounded CMS database/auth exception and pilot gate, Start server functions first then Hono+ORPC when needed, Drizzle 0.4x+D1, Better Auth, Tailwind v4+shadcn/ui, Wrangler baseline; optional cf beta toolbox and conditional Alchemy 2 pinned pilot, Infisical+Worker secrets, Oxlint+Oxfmt+@shadcn/lint, TypeScript 7 tsc, Vitest, Playwright.
+Node 24, pnpm, TanStack Start on Cloudflare Workers, static Astro for developer-maintained marketing/content; Astro+EmDash candidate for client editing with a bounded CMS database/auth exception and pilot gate, Start server functions first then Hono+ORPC when needed, Drizzle 0.4x+D1, Better Auth, Tailwind v4+shadcn/ui, Wrangler baseline; optional cf beta toolbox and conditional Alchemy 2 pinned pilot, Deadbolt (dev only)+Worker secrets, Oxlint+Oxfmt+@shadcn/lint, TypeScript 7 tsc, Vitest, Playwright.
 
 ## Verification
 
@@ -81,7 +81,7 @@ Do not load old Starlight pages, French translations, or `code-patterns`.
 - Drizzle **0.4x** + **D1**. Better Auth. EmDash internals use their supported database/auth adapters, a bounded CMS exception. Tailwind v4 + shadcn. When asked for a shadcn component or block, install the exact official item with `pnpm dlx shadcn@latest add <item>`; do not recreate a lookalike. Customize only after installation.
 - Start server functions first. Hono + oRPC only when an API boundary needs it.
 - Oxlint + Oxfmt + TypeScript 7 `tsc`. Add `@shadcn/lint` through Oxlint for Tailwind design systems; use the UI recipe's initial policy. Product ship gate: `pnpm lint && pnpm typecheck && pnpm test`
-- Infisical + Worker secrets + Zod 4 config validation. Scan staged changes; never commit `.env` / `.dev.vars` with real values.
+- Deadbolt (dev only) + Worker secrets + Zod 4 config validation. Scan staged changes; never commit `.env` / `.dev.vars` with real values.
 - Wrangler remains the project baseline. `cf` is an optional beta toolbox; no `cf dev` / `cf build` / `cf deploy` in an unmigrated Wrangler project. Alchemy 2 requires a written infrastructure need and a pinned pilot, not a resource count (`docs/cloudflare-tooling.md`).
 - Agents **push Git**. They do not `wrangler deploy` / `cf deploy` / `alchemy deploy` to staging/prod; the same authority rules cover remote resource commands.
 - Mutation → `invalidateQueries`. No Convex. No live DO without a written multi-user trigger.
@@ -123,7 +123,7 @@ This page is **law**. If another page is longer, newer-looking, or more detailed
 
 One-liner:
 
-> Node 24 + pnpm. TanStack Start + Workers. Drizzle/D1 + Better Auth. Tailwind v4 + shadcn. Wrangler. Oxlint + Oxfmt. Infisical + Worker secrets. Hono/ORPC only when an API boundary needs it. Smallest gate. No secrets in git, no prod authority for agents, no stack thrash.
+> Node 24 + pnpm. TanStack Start + Workers. Drizzle/D1 + Better Auth. Tailwind v4 + shadcn. Wrangler. Oxlint + Oxfmt. Deadbolt (dev only) + Worker secrets. Hono/ORPC only when an API boundary needs it. Smallest gate. No secrets in git, no prod authority for agents, no stack thrash.
 
 ## Authority
 
@@ -160,7 +160,7 @@ One-liner:
 | AI in apps | **TanStack AI** + **Cloudflare AI Gateway** (provider keys in gateway, never in the browser); bounded tools, authorization, budgets, traces, and evals |
 | Cloudflare CLI | **Wrangler** project baseline. **cf** optional beta toolbox; project commands require an explicit, validated migration |
 | Deploy | **Workers**, never new Pages. Git-connect or CI **Wrangler** by default. **Alchemy 2** only after a written shared-lifecycle/stage/ownership need and pinned pilot, via protected CI. Agents push Git; they do not deploy. |
-| Secrets | **Infisical** → Cloudflare Worker secrets at runtime; validate config with Zod 4 (exact version in the lockfile) |
+| Secrets | **Deadbolt** `dev` vault for local files; Cloudflare Worker secrets at runtime; validate config with Zod 4 (exact version in the lockfile) |
 | Observability | Workers Observability on every Worker: logs, explicit `traces` with deliberate sampling, `redact_query_string`; **Sentry** only for product / paying apps |
 | Rate limits | Cloudflare-native binding or DO — **no Redis** |
 | Lint | **Oxlint** (`pnpm lint`). React apps: plugin `react` + `correctness` (Compiler rules). Tailwind design systems: **`@shadcn/lint`** through Oxlint (>=1.80), starting with `no-restyle` and layout allowed; component definitions own their variants. See the UI recipe. Type-aware lint is not CI default until TypeScript 7 is the repo baseline. |
@@ -270,8 +270,8 @@ No ports/adapters. No generic repository layer.
 
 ## Secrets and Cloudflare authority
 
-- **Infisical** is the default secrets manager. Sync it to Cloudflare Worker secrets; Bitwarden SM only with an explicit project override.
-- Validate runtime configuration with Zod. Commit names and placeholders only (`.env.example`, `infisical.json` without secret values).
+- **Deadbolt** (`dev` vault) keeps local secret files. Deployed secrets are Cloudflare Worker secrets and never go in that vault. No Infisical or Bitwarden Secrets Manager.
+- Validate runtime configuration with Zod. Commit names and placeholders only (`.env.example`).
 - Never commit `.env`, `.env.local`, or `.dev.vars` with real values. Scan staged changes and enable GitHub push protection when available.
 - Varlock is not a default. Use it only after a written trigger. Inventory vars and secrets before deployment; do not assume undeclared secrets are removed. The pinned [S5 pilot](s5-cloudflare-pilot.md) retained an extra secret until explicitly deleted.
 - Local Wrangler must not accidentally prefer an exported token:
@@ -461,9 +461,9 @@ Static Astro remains the default for developer-maintained content. For direct cl
 
 Never use the Global API Key. Prefer one resource-scoped token per job: Worker deploy, Pages deploy, D1 migration, R2 upload, DNS edit, read-only logs/analytics.
 
-## Secrets: Infisical
+## Secrets: Deadbolt for dev, Worker secrets for production
 
-Default is **Infisical** + Worker secrets at runtime. Bitwarden SM only with an explicit project override. Do not invent a third store or commit real `.env` files.
+Local secret files are kept in the **Deadbolt** `dev` vault; deployed values are Worker secrets. No Infisical or Bitwarden Secrets Manager. Never put production secrets in the `dev` vault or commit real `.env` files.
 
 ## D1 Is SQLite
 
@@ -598,7 +598,7 @@ pnpm dlx @tanstack/cli@latest create my-app \
   --yes --non-interactive --no-git --no-toolchain
 ```
 
-Then align with law: **D1 not Postgres**, Oxlint + Oxfmt, Infisical, Wrangler observability.
+Then align with law: **D1 not Postgres**, Oxlint + Oxfmt, Deadbolt for dev secrets, Wrangler observability.
 
 Living reference in this repo: [`examples/smoke`](https://github.com/tristanremy/fenod-tech-stack/tree/main/examples/smoke) (`STACK.md` maps each law line).
 
@@ -617,11 +617,12 @@ Keep Wrangler for existing project scripts. Use optional `cf` beta for local com
 ## Configure environment and secrets
 
 ```bash
-infisical run --env=dev -- pnpm dev
-infisical scan git-changes --staged
+deadbolt get <repo>/.dev.vars --output .dev.vars
+pnpm dev
+gitleaks git --staged
 ```
 
-Use Infisical as the source of truth and sync sensitive runtime values to Cloudflare Worker secrets. Keep non-secret values in `wrangler.jsonc` `vars`; validate required runtime config with Zod 4. `.dev.vars` is local-only and ignored. Do not add Varlock unless the application meets its written trigger in [Environment and secrets](environment-secrets.md).
+Keep local secret files in the Deadbolt `dev` vault and set sensitive deployed values as Cloudflare Worker secrets. Keep non-secret values in `wrangler.jsonc` `vars`; validate required runtime config with Zod 4. `.dev.vars` is local-only and ignored. Do not add Varlock unless the application meets its written trigger in [Environment and secrets](environment-secrets.md).
 
 ## Add UI components and blocks
 
@@ -754,7 +755,7 @@ pnpm lint && pnpm typecheck && pnpm test && pnpm build
 env -u CLOUDFLARE_API_TOKEN wrangler deploy
 ```
 
-CI injects runtime secrets with Infisical (e.g. `infisical run --env=prod -- wrangler deploy`) behind a protected environment and retains its scoped API token. The `env -u` example above is for a human using local OAuth. Alchemy 2 only after the Stack Contract adoption gate; a `cf` migration does not change who deploys.
+CI reads its scoped API token from the secrets of a protected GitHub environment. The `env -u` example above is for a human using local OAuth. Alchemy 2 only after the Stack Contract adoption gate; a `cf` migration does not change who deploys.
 
 If the app uses Varlock's Cloudflare integration, replace `wrangler deploy` with the pinned `varlock-wrangler deploy`: the built Worker needs the serialized `__VARLOCK_ENV` blob that plain Wrangler does not upload. Inventory vars and secrets around that deploy, because an undeclared secret is not removed automatically. See [Deploy findings](s5-cloudflare-pilot.md).
 
@@ -867,7 +868,7 @@ The included workflow runs the secret scan on PRs, and the full check on PRs unt
 
 The starter is **fixture-only**: `.env.schema` accepts only test values, and `deploy` / `db:remote` fail on purpose. Going live is a project task, and the first production project is a pilot:
 
-- Replace the fixture config with the default secrets path: Infisical → Worker secrets, Zod validation ([environment and secrets](environment-secrets.md)). Keeping Varlock instead requires its written trigger and the [pilot findings](s5-cloudflare-pilot.md) (wrapper deploy, secret inventory).
+- Replace the fixture config with the default secrets path: Deadbolt `dev` vault for local files, Worker secrets when deployed, Zod validation ([environment and secrets](environment-secrets.md)). Keeping Varlock instead requires its written trigger and the [pilot findings](s5-cloudflare-pilot.md) (wrapper deploy, secret inventory).
 - Set `BETTER_AUTH_URL` to the real origin and generate a fresh `BETTER_AUTH_SECRET` as a Worker secret.
 - Choose who runs remote migrations (human terminal or the Workers Builds deploy command). Migrations must stay compatible with the previous Worker: `node scripts/migration-compat.test.mjs`.
 - Replace the fail-closed `deploy` / `db:remote` scripts, and the matching assertion in `scripts/check-portable.mjs`, only together with the steps above.
@@ -907,7 +908,7 @@ Agents may help build and operate systems, but they should not directly hold bro
 
 ## Secrets
 
-Secrets live in **Infisical** (default), Cloudflare Worker secrets, and CI secret storage as needed. Infisical is the source of truth; sync it to Workers instead of fetching it per request. Bitwarden SM only with an explicit project override. They do not live in prompts, docs, issues, PRs, checked-in `.env` files, or browser bundles.
+Development secrets live in the **Deadbolt** `dev` vault, deployed ones in Cloudflare Worker secrets, and CI ones in CI secret storage. Production secrets never go in the `dev` vault: every device in it can read and change everything. They do not live in prompts, docs, issues, PRs, checked-in `.env` files, or browser bundles.
 
 Allowed in Git:
 
@@ -915,7 +916,6 @@ Allowed in Git:
 - placeholder values
 - `.env.example`
 - non-secret config
-- `infisical.json` project references, if it contains no secret values
 
 Not allowed in Git:
 
@@ -1045,7 +1045,7 @@ Production-impacting actions need at least one hard gate:
 Before shipping a project:
 
 - [ ] `.env`, `.env.*`, `.dev.vars`, dumps, and backups are ignored
-- [ ] staged changes pass one secret scanner (`infisical scan git-changes --staged` by default)
+- [ ] staged changes pass one secret scanner (`gitleaks git --staged` by default)
 - [ ] GitHub push protection is enabled when available
 - [ ] CI pins GitHub Actions to full commit SHAs and uses read-only default permissions
 - [ ] CI runs dependency review and `pnpm audit --audit-level high`; moderate findings are tracked until fixed

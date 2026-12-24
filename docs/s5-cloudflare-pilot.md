@@ -8,7 +8,7 @@ verified: 2026-09
 
 **S5 partial; resources removed; S6 not promoted.** This is the record of the
 owner-authorized September 28, 2026 experiment, not permission to recreate it.
-Infisical remains the default. The starter remains experimental and fixture-only.
+The default is Deadbolt for local files and Worker secrets when deployed. The starter remains experimental and fixture-only.
 S4 was [closed with documented limits](doppler-local-pilot.md), not fully proven.
 
 The disposable app was exported from
